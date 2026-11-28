@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VERTEL S.A. — Sistema de Punto de Venta POS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printable-receipt, #printable-receipt * { visibility: visible; }
+            #printable-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 10px;
+                background: white;
+                color: black;
+                font-family: monospace;
+                font-size: 12px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-950 text-slate-100 flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+
+            <!-- Logo & Company Name -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-600 to-teal-400 text-slate-950 font-black text-2xl w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-950/50">
+                    V
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 id="header-empresa-nombre" class="font-extrabold text-xl tracking-tight text-white">VERTEL S.A.</h1>
+                        <span class="bg-emerald-500/10 text-emerald-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/30">POS SYSTEM</span>
+                    </div>
+                    <div class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span class="inline-flex items-center text-emerald-400 font-semibold">
+                            <i class="fa-solid fa-user-shield mr-1.5"></i>Administradores:
+                        </span>
+                        <span class="font-semibold text-slate-200 bg-slate-800 px-2 py-0.5 rounded border border-slate-700/60">Verónica Castro</span>
+                        <span class="text-slate-500">&amp;</span>
+                        <span class="font-semibold text-slate-200 bg-slate-800 px-2 py-0.5 rounded border border-slate-700/60">Marlon Vertel</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date & Quick Actions -->
+            <div class="flex items-center gap-3 text-sm">
+                <div class="hidden sm:flex flex-col text-right pr-3 border-r border-slate-800">
+                    <span id="live-clock" class="font-mono font-bold text-slate-200">00:00:00</span>
+                    <span id="live-date" class="text-xs text-slate-400">---</span>
+                </div>
+                <button type="button" onclick="nuevoPedidoRapido()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-emerald-950/50 active:scale-95">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                    <span>Nueva Venta</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="max-w-7xl mx-auto px-4 flex space-x-1 overflow-x-auto text-sm font-medium border-t border-slate-800/80">
+            <button type="button" onclick="tabModulo('caja')" id="tab-caja" class="tab-btn px-4 py-2.5 text-emerald-400 border-b-2 border-emerald-500 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-cash-register"></i> Caja / Venta
+            </button>
+            <button type="button" onclick="tabModulo('inventario')" id="tab-inventario" class="tab-btn px-4 py-2.5 text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-boxes-stacked"></i> Productos
+            </button>
+            <button type="button" onclick="tabModulo('clientes')" id="tab-clientes" class="tab-btn px-4 py-2.5 text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-users"></i> Clientes
+            </button>
+            <button type="button" onclick="tabModulo('reportes')" id="tab-reportes" class="tab-btn px-4 py-2.5 text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-chart-line"></i> Reportes
+            </button>
+            <button type="button" onclick="tabModulo('configuracion')" id="tab-configuracion" class="tab-btn px-4 py-2.5 text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-sliders"></i> Ajustes
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6 overflow-y-auto">
+
+        <!-- MÓDULO 1: CAJA / POS -->
+        <section id="mod-caja" class="mod-seccion grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Side: Product Selector & Search -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+                <!-- Search & Filter Bar -->
+                <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400 text-sm"></i>
+                        <input type="text" id="pos-search" oninput="filtrarPosProductos()" placeholder="Buscar producto por nombre o código..." class="w-full bg-slate-950 border border-slate-800 text-slate-100 text-sm rounded-xl pl-10 pr-4 py-2.5 focus:outline-none focus:border-emerald-500 transition">
+                    </div>
+                    <select id="pos-categoria" onchange="filtrarPosProductos()" class="bg-slate-950 border border-slate-800 text-slate-300 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 transition">
+                        <option value="todas">Todas las categorías</option>
+                        <option value="Comida / Buñuelos">Comida / Buñuelos</option>
+                        <option value="Bebidas">Bebidas</option>
+                        <option value="Combos">Combos</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+
+                <!-- Products Grid -->
+                <div id="pos-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto max-h-[550px] pr-1">
+                    <!-- Products rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Right Side: Order Cart -->
+            <div class="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 p-5 flex flex-col justify-between shadow-xl">
+                <div>
+                    <!-- Order Header -->
+                    <div class="flex justify-between items-center pb-4 border-b border-slate-800">
+                        <h2 class="font-bold text-lg text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-cart-shopping text-emerald-400"></i> Orden Actual
+                        </h2>
+                        <button type="button" onclick="vaciarCarrito()" class="text-xs text-rose-400 hover:text-rose-300 hover:underline flex items-center gap-1 transition">
+                            <i class="fa-solid fa-trash"></i> Vaciar
+                        </button>
+                    </div>
+
+                    <!-- Customer Picker -->
+                    <div class="mt-4 flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <i class="fa-solid fa-user text-slate-400 text-xs ml-1"></i>
+                        <select id="pos-cliente-select" class="bg-transparent text-xs text-slate-200 font-medium w-full focus:outline-none">
+                            <!-- Customers populated via JS -->
+                        </select>
+                    </div>
+
+                    <!-- Cart Items Container -->
+                    <div id="cart-container" class="mt-4 space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        <!-- Cart items rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Cart Summary & Actions -->
+                <div class="mt-6 pt-4 border-t border-slate-800 space-y-3">
+                    <div class="space-y-1.5 text-xs text-slate-400">
+                        <div class="flex justify-between">
+                            <span>Subtotal</span>
+                            <span id="cart-subtotal" class="font-semibold text-slate-200">$0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>Descuento ($)</span>
+                            <input type="number" id="cart-discount" value="0" min="0" oninput="renderizarCarrito()" class="w-24 bg-slate-950 border border-slate-800 text-right px-2 py-1 rounded text-slate-200 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-800">
+                        <div>
+                            <span class="text-xs text-slate-400 block">Total a pagar</span>
+                            <span id="cart-total" class="text-2xl font-black text-emerald-400">$0</span>
+                        </div>
+                        <button type="button" onclick="procesarPago()" class="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-slate-950 font-black px-6 py-3 rounded-xl shadow-lg shadow-emerald-950/60 flex items-center gap-2 transition transform active:scale-95">
+                            <i class="fa-solid fa-receipt text-lg"></i>
+                            <span>COBRAR</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 2: INVENTARIO / PRODUCTOS -->
+        <section id="mod-inventario" class="mod-seccion hidden space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked text-emerald-400"></i> Catálogo de Productos
+                    </h2>
+                    <p class="text-xs text-slate-400">Gestiona precios, códigos, costo, stock y detalles específicos.</p>
+                </div>
+                <button type="button" onclick="abrirModalProducto()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-emerald-950/50">
+                    <i class="fa-solid fa-plus"></i> Agregar Producto
+                </button>
+            </div>
+
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                    <input type="text" id="inv-search" oninput="filtrarInventarioTabla()" placeholder="Filtrar inventario..." class="bg-slate-950 border border-slate-800 text-xs text-slate-200 px-3 py-2 rounded-xl w-full sm:w-64 focus:outline-none focus:border-emerald-500">
+                    <span id="inv-count-badge" class="text-xs text-slate-400 bg-slate-950 px-3 py-1 rounded-full border border-slate-800">0 Productos</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                            <tr>
+                                <th class="p-3.5">Código / SKU</th>
+                                <th class="p-3.5">Producto</th>
+                                <th class="p-3.5">Categoría</th>
+                                <th class="p-3.5">Medida</th>
+                                <th class="p-3.5">Precio ($)</th>
+                                <th class="p-3.5">Costo ($)</th>
+                                <th class="p-3.5">Stock</th>
+                                <th class="p-3.5 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-inventario" class="divide-y divide-slate-800/60">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 3: CLIENTES -->
+        <section id="mod-clientes" class="mod-seccion hidden space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-emerald-400"></i> Directorio de Clientes
+                    </h2>
+                    <p class="text-xs text-slate-400">Registra clientes para llevar el historial detallado de compras.</p>
+                </div>
+                <button type="button" onclick="abrirModalCliente()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-emerald-950/50">
+                    <i class="fa-solid fa-user-plus"></i> Nuevo Cliente
+                </button>
+            </div>
+
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                            <tr>
+                                <th class="p-3.5">ID / Doc</th>
+                                <th class="p-3.5">Nombre</th>
+                                <th class="p-3.5">Teléfono</th>
+                                <th class="p-3.5">Notas</th>
+                                <th class="p-3.5">Compras</th>
+                                <th class="p-3.5 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-clientes" class="divide-y divide-slate-800/60">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 4: REPORTES -->
+        <section id="mod-reportes" class="mod-seccion hidden space-y-6">
+            <!-- Metrics Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                    <div class="text-slate-400 text-xs font-medium">Ventas Acumuladas</div>
+                    <div id="metric-ventas-totales" class="text-2xl font-black text-emerald-400 mt-1">$0</div>
+                </div>
+                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                    <div class="text-slate-400 text-xs font-medium">Transacciones Realizadas</div>
+                    <div id="metric-total-pedidos" class="text-2xl font-black text-slate-100 mt-1">0</div>
+                </div>
+                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                    <div class="text-slate-400 text-xs font-medium">Unidades Vendidas</div>
+                    <div id="metric-unidades-vendidas" class="text-2xl font-black text-teal-400 mt-1">0</div>
+                </div>
+                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                    <div class="text-slate-400 text-xs font-medium">Ganancia Bruta Est.</div>
+                    <div id="metric-ganancia-bruta" class="text-2xl font-black text-blue-400 mt-1">$0</div>
+                </div>
+            </div>
+
+            <!-- Top Products Ranking -->
+            <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                <h3 class="text-sm font-bold text-slate-100 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-400"></i> Productos Más Vendidos
+                </h3>
+                <div id="ranking-productos" class="space-y-2 text-xs">
+                    <!-- JS rendered top products -->
+                </div>
+            </div>
+
+            <!-- Sales History Table -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                <div class="p-4 border-b border-slate-800">
+                    <h3 class="text-sm font-bold text-slate-100">Historial de Transacciones</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase font-semibold border-b border-slate-800">
+                            <tr>
+                                <th class="p-3.5">ID Ticket</th>
+                                <th class="p-3.5">Fecha y Hora</th>
+                                <th class="p-3.5">Cliente</th>
+                                <th class="p-3.5">Ítems</th>
+                                <th class="p-3.5">Total ($)</th>
+                                <th class="p-3.5 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-reportes-ventas" class="divide-y divide-slate-800/60">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 5: CONFIGURACIÓN -->
+        <section id="mod-configuracion" class="mod-seccion hidden space-y-6">
+            <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6 max-w-2xl">
+                <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-emerald-400"></i> Configuración del Establecimiento
+                </h2>
+
+                <div class="space-y-4 text-xs">
+                    <div>
+                        <label class="block text-slate-400 font-medium mb-1">Nombre Comercial</label>
+                        <input type="text" id="cfg-nombre" value="VERTEL S.A." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 font-medium mb-1">Eslogan / Nota de Pie en Ticket</label>
+                        <input type="text" id="cfg-eslogan" value="¡Gracias por su compra en VERTEL S.A.!" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <button type="button" onclick="guardarAjustesEmpresa()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl transition">
+                        Guardar Ajustes
+                    </button>
+                </div>
+
+                <div class="pt-6 border-t border-slate-800 space-y-3">
+                    <h3 class="text-sm font-bold text-slate-200">Respaldo y Datos</h3>
+                    <p class="text-xs text-slate-400">Puedes exportar la información guardada o restaurar desde un archivo JSON previamente descargado.</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" onclick="exportarBackupJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-download"></i> Exportar Respaldo
+                        </button>
+                        <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-700 cursor-pointer flex items-center gap-2">
+                            <i class="fa-solid fa-upload"></i> Importar Respaldo
+                            <input type="file" id="backup-file-input" onchange="importarBackupJSON(event)" class="hidden" accept=".json">
+                        </label>
+                        <button type="button" onclick="confirmarRestablecer()" class="bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/80 px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 ml-auto">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Reiniciar Datos de Fábrica
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer with Specified Names -->
+    <footer class="mt-auto py-5 border-t border-slate-900 bg-slate-950/80 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 space-y-2">
+            <p class="text-sm font-semibold text-slate-300 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-crown text-amber-400"></i>
+                Propietario de la aplicación: <span class="text-emerald-400 font-bold">Luis Angel Casares</span>
+            </p>
+            <p class="flex items-center justify-center gap-1.5 text-slate-400">
+                <i class="fa-solid fa-database text-teal-400"></i>
+                Los datos se guardan localmente en este dispositivo de forma privada y segura.
+            </p>
+            <p class="text-[11px] text-slate-600"><span id="footer-empresa-nombre">VERTEL S.A.</span> &copy; Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- MODAL: AGREGAR / EDITAR PRODUCTO -->
+    <div id="modal-producto" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 id="modal-prod-titulo" class="font-bold text-slate-100 text-sm">Nuevo Producto</h3>
+                <button type="button" onclick="cerrarModal('modal-producto')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-producto" onsubmit="guardarProductoSubmit(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="prod-id">
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Código / SKU</label>
+                    <input type="text" id="prod-codigo" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Nombre del Producto</label>
+                    <input type="text" id="prod-nombre" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Categoría</label>
+                        <select id="prod-categoria" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                            <option value="Comida / Buñuelos">Comida / Buñuelos</option>
+                            <option value="Bebidas">Bebidas</option>
+                            <option value="Combos">Combos</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Unidad de Medida</label>
+                        <select id="prod-unidad" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                            <option value="Unidad">Unidad</option>
+                            <option value="Kg">Kilogramo (Kg)</option>
+                            <option value="Lb">Libra (Lb)</option>
+                            <option value="Litro">Litro (L)</option>
+                            <option value="Paquete">Paquete</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Precio ($)</label>
+                        <input type="number" step="0.01" id="prod-precio" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Costo ($)</label>
+                        <input type="number" step="0.01" id="prod-costo" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1 font-medium">Stock Inicial</label>
+                        <input type="number" step="0.01" id="prod-stock" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="cerrarModal('modal-producto')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-xl">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: AGREGAR / EDITAR CLIENTE -->
+    <div id="modal-cliente" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 id="modal-cli-titulo" class="font-bold text-slate-100 text-sm">Nuevo Cliente</h3>
+                <button type="button" onclick="cerrarModal('modal-cliente')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-cliente" onsubmit="guardarClienteSubmit(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="cli-id">
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Nombre Completo</label>
+                    <input type="text" id="cli-nombre" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Teléfono / Celular</label>
+                    <input type="text" id="cli-telefono" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1 font-medium">Notas / Observaciones</label>
+                    <input type="text" id="cli-notas" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="cerrarModal('modal-cliente')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-xl">Cancelar</button>
+                    <button type="submit" class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-xl">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: RECIBO / IMPRESIÓN -->
+    <div id="modal-recibo" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3 no-print">
+                <h3 class="font-bold text-slate-100 text-sm">Comprobante de Venta</h3>
+                <button type="button" onclick="cerrarModal('modal-recibo')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Printable Area -->
+            <div id="printable-receipt" class="bg-white text-slate-950 p-4 rounded-lg font-mono text-xs space-y-3">
+                <!-- Dynamically generated receipt HTML -->
+            </div>
+
+            <div class="flex gap-2 no-print">
+                <button type="button" onclick="cerrarModal('modal-recibo')" class="flex-1 bg-slate-800 text-slate-300 text-xs py-2.5 rounded-xl font-semibold">Cerrar</button>
+                <button type="button" onclick="window.print()" class="flex-1 bg-emerald-600 text-white text-xs py-2.5 rounded-xl font-semibold flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> Imprimir Ticket
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'vertel_pos_data_v2';
+
+        const datosIniciales = {
+            config: {
+                nombre: 'VERTEL S.A.',
+                eslogan: '¡Gracias por su compra en VERTEL S.A.!'
+            },
+            productos: [
+                { id: 1, codigo: 'P001', nombre: 'Buñuelo Tradicional', categoria: 'Comida / Buñuelos', unidad: 'Unidad', precio: 2000, costo: 900, stock: 92 },
+                { id: 2, codigo: 'P002', nombre: 'Buñuelo Relleno de Queso', categoria: 'Comida / Buñuelos', unidad: 'Unidad', precio: 3000, costo: 1400, stock: 73 },
+                { id: 3, codigo: 'P003', nombre: 'Gaseosa 350ml', categoria: 'Bebidas', unidad: 'Unidad', precio: 2500, costo: 1200, stock: 45 },
+                { id: 4, codigo: 'P004', nombre: 'Jugo Natural', categoria: 'Bebidas', unidad: 'Litro', precio: 4000, costo: 1800, stock: 27 }
+            ],
+            clientes: [
+                { id: 1, nombre: 'Cliente General (0000000)', telefono: '000-000-0000', notas: 'Cliente mostrador', compras: 0 },
+                { id: 2, nombre: 'Rica Castro', telefono: '300-555-0192', notas: 'Pedido frecuente', compras: 0 }
+            ],
+            ventas: []
+        };
+
+        let db = cargarDatos();
+        let carrito = [];
+
+        function cargarDatos() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(datosIniciales);
+                return { ...structuredClone(datosIniciales), ...JSON.parse(raw) };
+            } catch {
+                return structuredClone(datosIniciales);
+            }
+        }
+
+        function guardarDatos() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        function formatoMoneda(valor) {
+            return new Intl.NumberFormat('es-CO', {
+                style: 'currency',
+                currency: 'COP',
+                maximumFractionDigits: 0
+            }).format(Number(valor) || 0);
+        }
+
+        function actualizarReloj() {
+            const ahora = new Date();
+            const reloj = document.getElementById('live-clock');
+            const fecha = document.getElementById('live-date');
+            if (reloj) reloj.textContent = ahora.toLocaleTimeString('es-CO');
+            if (fecha) {
+                fecha.textContent = ahora.toLocaleDateString('es-CO', {
+                    weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+                });
+            }
+        }
+
+        function tabModulo(modulo) {
+            document.querySelectorAll('.mod-seccion').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`mod-${modulo}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-emerald-400', 'border-b-2', 'border-emerald-500');
+                btn.classList.add('text-slate-400');
+            });
+            const activa = document.getElementById(`tab-${modulo}`);
+            if (activa) {
+                activa.classList.remove('text-slate-400');
+                activa.classList.add('text-emerald-400', 'border-b-2', 'border-emerald-500');
+            }
+
+            if (modulo === 'inventario') renderizarInventario();
+            if (modulo === 'clientes') renderizarClientes();
+            if (modulo === 'reportes') renderizarReportes();
+            if (modulo === 'configuracion') cargarFormularioAjustes();
+        }
+
+        function nuevoPedidoRapido() {
+            tabModulo('caja');
+            vaciarCarrito();
+            const buscar = document.getElementById('pos-search');
+            if (buscar) buscar.focus();
+        }
+
+        function filtrarPosProductos() {
+            const texto = (document.getElementById('pos-search')?.value || '').toLowerCase().trim();
+            const cat = document.getElementById('pos-categoria')?.value || 'todas';
+            const filtrados = db.productos.filter(p => {
+                const coincideTexto = p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto);
+                const coincideCat = cat === 'todas' || p.categoria === cat;
+                return coincideTexto && coincideCat;
+            });
+            renderizarPosGrid(filtrados);
+        }
+
+        function renderizarPosGrid(lista = db.productos) {
+            const grid = document.getElementById('pos-grid');
+            if (!grid) return;
+
+            if (!lista.length) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-500 text-xs">No hay productos que coincidan.</div>`;
+                return;
+            }
+
+            grid.innerHTML = lista.map(p => {
+                const sinStock = Number(p.stock) <= 0;
+                const etiquetaStock = `${p.stock} ${p.unidad}${Number(p.stock) === 1 || p.unidad === 'Litro' ? '' : 's'}`;
+                return `
+                    <div onclick="${sinStock ? '' : `agregarAlCarrito(${p.id})`}" class="bg-slate-900 hover:bg-slate-800/90 ${sinStock ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-4 flex flex-col justify-between gap-3 transition active:scale-[0.98]">
+                        <div>
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="text-[10px] font-mono text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">${p.codigo}</span>
+                                <span class="text-[10px] font-semibold ${sinStock ? 'text-rose-400' : 'text-slate-400'}">${etiquetaStock}</span>
+                            </div>
+                            <h3 class="font-bold text-sm text-slate-100 mt-2 leading-snug">${p.nombre}</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${p.categoria}</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+                            <span class="font-black text-emerald-400 text-sm">${formatoMoneda(p.precio)}</span>
+                            <button type="button" onclick="event.stopPropagation(); agregarAlCarrito(${p.id})" ${sinStock ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white flex items-center justify-center text-xs font-bold transition">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function agregarAlCarrito(prodId) {
+            const prod = db.productos.find(p => p.id === prodId);
+            if (!prod || prod.stock <= 0) return;
+
+            const item = carrito.find(c => c.id === prodId);
+            if (item) {
+                if (item.cantidad + 1 > prod.stock) {
+                    alert('No hay más stock disponible para este producto.');
+                    return;
+                }
+                item.cantidad += 1;
+            } else {
+                carrito.push({
+                    id: prod.id,
+                    nombre: prod.nombre,
+                    precio: Number(prod.precio),
+                    costo: Number(prod.costo),
+                    cantidad: 1
+                });
+            }
+            renderizarCarrito();
+        }
+
+        function cambiarCantidadCarrito(prodId, delta) {
+            const idx = carrito.findIndex(c => c.id === prodId);
+            if (idx === -1) return;
+            const prod = db.productos.find(p => p.id === prodId);
+            const nuevaCant = carrito[idx].cantidad + delta;
+
+            if (nuevaCant <= 0) {
+                carrito.splice(idx, 1);
+            } else if (prod && nuevaCant > prod.stock) {
+                alert('Stock máximo alcanzado para este producto.');
+                return;
+            } else {
+                carrito[idx].cantidad = nuevaCant;
+            }
+            renderizarCarrito();
+        }
+
+        function vaciarCarrito() {
+            carrito = [];
+            const desc = document.getElementById('cart-discount');
+            if (desc) desc.value = 0;
+            renderizarCarrito();
+        }
+
+        function renderizarCarrito() {
+            const cont = document.getElementById('cart-container');
+            if (!cont) return;
+
+            if (!carrito.length) {
+                cont.innerHTML = `
+                    <div class="text-center py-10 text-slate-500 text-xs flex flex-col items-center gap-2">
+                        <i class="fa-solid fa-basket-shopping text-2xl text-slate-600"></i>
+                        <span>No hay productos seleccionados.</span>
+                    </div>
+                `;
+            } else {
+                cont.innerHTML = carrito.map(item => `
+                    <div class="bg-slate-950 border border-slate-800/90 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-slate-100 truncate">${item.nombre}</div>
+                            <div class="text-slate-400">${formatoMoneda(item.precio)} c/u</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="cambiarCantidadCarrito(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">-</button>
+                            <span class="w-6 text-center font-bold text-emerald-400">${item.cantidad}</span>
+                            <button type="button" onclick="cambiarCantidadCarrito(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">+</button>
+                        </div>
+                        <div class="font-bold text-slate-200 w-20 text-right shrink-0">${formatoMoneda(item.precio * item.cantidad)}</div>
+                    </div>
+                `).join('');
+            }
+
+            const subtotal = carrito.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
+            const descuento = Math.max(0, Number(document.getElementById('cart-discount')?.value) || 0);
+            const total = Math.max(0, subtotal - descuento);
+
+            const subEl = document.getElementById('cart-subtotal');
+            const totEl = document.getElementById('cart-total');
+            if (subEl) subEl.textContent = formatoMoneda(subtotal);
+            if (totEl) totEl.textContent = formatoMoneda(total);
+        }
+
+        function renderizarClientesSelect() {
+            const sel = document.getElementById('pos-cliente-select');
+            if (!sel) return;
+            sel.innerHTML = db.clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+        }
+
+        function procesarPago() {
+            if (!carrito.length) {
+                alert('Selecciona al menos un producto antes de cobrar.');
+                return;
+            }
+
+            const subtotal = carrito.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
+            const descuento = Math.max(0, Number(document.getElementById('cart-discount')?.value) || 0);
+            const total = Math.max(0, subtotal - descuento);
+            const ganancia = carrito.reduce((acc, i) => acc + (i.precio - i.costo) * i.cantidad, 0) - descuento;
+
+            const clienteId = Number(document.getElementById('pos-cliente-select')?.value || 1);
+            const cliente = db.clientes.find(c => c.id === clienteId) || { id: 1, nombre: 'Cliente General (0000000)' };
+
+            carrito.forEach(item => {
+                const prod = db.productos.find(p => p.id === item.id);
+                if (prod) prod.stock = Math.max(0, Number(prod.stock) - item.cantidad);
+            });
+
+            const cliObj = db.clientes.find(c => c.id === cliente.id);
+            if (cliObj) cliObj.compras = (Number(cliObj.compras) || 0) + 1;
+
+            const venta = {
+                id: 'TKT-' + Date.now().toString().slice(-6),
+                fecha: new Date().toLocaleString('es-CO'),
+                cliente: cliente.nombre,
+                items: structuredClone(carrito),
+                subtotal,
+                descuento,
+                total,
+                ganancia
+            };
+
+            db.ventas.unshift(venta);
+            guardarDatos();
+            vaciarCarrito();
+            filtrarPosProductos();
+            mostrarRecibo(venta);
+        }
+
+        function mostrarRecibo(venta) {
+            const recibo = document.getElementById('printable-receipt');
+            const modal = document.getElementById('modal-recibo');
+            if (!recibo || !modal) return;
+
+            const itemsHtml = venta.items.map(i => `
+                <div class="flex justify-between">
+                    <span>${i.cantidad}x ${i.nombre}</span>
+                    <span>${formatoMoneda(i.precio * i.cantidad)}</span>
+                </div>
+            `).join('');
+
+            recibo.innerHTML = `
+                <div class="text-center border-b border-dashed border-slate-400 pb-2">
+                    <div class="font-bold text-sm">${db.config.nombre}</div>
+                    <div>SISTEMA POS — SENA ADSO</div>
+                    <div class="text-[10px]">${venta.fecha}</div>
+                    <div class="text-[10px]">Ticket: ${venta.id}</div>
+                </div>
+                <div class="text-[11px]">Cliente: <strong>${venta.cliente}</strong></div>
+                <div class="space-y-1 border-y border-dashed border-slate-400 py-2">${itemsHtml}</div>
+                <div class="space-y-1 text-[11px]">
+                    <div class="flex justify-between"><span>Subtotal:</span><span>${formatoMoneda(venta.subtotal)}</span></div>
+                    <div class="flex justify-between"><span>Descuento:</span><span>-${formatoMoneda(venta.descuento)}</span></div>
+                    <div class="flex justify-between font-bold text-sm pt-1"><span>TOTAL:</span><span>${formatoMoneda(venta.total)}</span></div>
+                </div>
+                <div class="text-center text-[10px] pt-2 border-t border-dashed border-slate-400">${db.config.eslogan}</div>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function abrirModalProducto(id = null) {
+            document.getElementById('form-producto')?.reset();
+            if (id) {
+                const p = db.productos.find(x => x.id === id);
+                if (!p) return;
+                document.getElementById('modal-prod-titulo').textContent = 'Editar Producto';
+                document.getElementById('prod-id').value = p.id;
+                document.getElementById('prod-codigo').value = p.codigo;
+                document.getElementById('prod-nombre').value = p.nombre;
+                document.getElementById('prod-categoria').value = p.categoria;
+                document.getElementById('prod-unidad').value = p.unidad;
+                document.getElementById('prod-precio').value = p.precio;
+                document.getElementById('prod-costo').value = p.costo;
+                document.getElementById('prod-stock').value = p.stock;
+            } else {
+                document.getElementById('modal-prod-titulo').textContent = 'Nuevo Producto';
+                document.getElementById('prod-id').value = '';
+            }
+            document.getElementById('modal-producto')?.classList.remove('hidden');
+        }
+
+        function guardarProductoSubmit(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('prod-id').value;
+            const payload = {
+                id: idVal ? Number(idVal) : Date.now(),
+                codigo: document.getElementById('prod-codigo').value.trim(),
+                nombre: document.getElementById('prod-nombre').value.trim(),
+                categoria: document.getElementById('prod-categoria').value,
+                unidad: document.getElementById('prod-unidad').value,
+                precio: Number(document.getElementById('prod-precio').value),
+                costo: Number(document.getElementById('prod-costo').value),
+                stock: Number(document.getElementById('prod-stock').value)
+            };
+
+            if (idVal) {
+                const idx = db.productos.findIndex(x => x.id === Number(idVal));
+                if (idx !== -1) db.productos[idx] = payload;
+            } else {
+                db.productos.push(payload);
+            }
+
+            guardarDatos();
+            cerrarModal('modal-producto');
+            renderizarInventario();
+            filtrarPosProductos();
+        }
+
+        function eliminarProducto(id) {
+            db.productos = db.productos.filter(p => p.id !== id);
+            guardarDatos();
+            renderizarInventario();
+            filtrarPosProductos();
+        }
+
+        function filtrarInventarioTabla() {
+            const q = (document.getElementById('inv-search')?.value || '').toLowerCase().trim();
+            const rows = db.productos.filter(p => p.nombre.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q));
+            renderizarInventario(rows);
+        }
+
+        function renderizarInventario(lista = db.productos) {
+            const badge = document.getElementById('inv-count-badge');
+            const tbody = document.getElementById('tabla-inventario');
+            if (badge) badge.textContent = `${db.productos.length} Productos`;
+            if (!tbody) return;
+
+            tbody.innerHTML = lista.map(p => `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="p-3.5 font-mono text-slate-400">${p.codigo}</td>
+                    <td class="p-3.5 font-semibold text-slate-100">${p.nombre}</td>
+                    <td class="p-3.5">${p.categoria}</td>
+                    <td class="p-3.5">${p.unidad}</td>
+                    <td class="p-3.5 text-emerald-400 font-bold">${formatoMoneda(p.precio)}</td>
+                    <td class="p-3.5">${formatoMoneda(p.costo)}</td>
+                    <td class="p-3.5">${p.stock}</td>
+                    <td class="p-3.5 text-right space-x-2">
+                        <button type="button" onclick="abrirModalProducto(${p.id})" class="text-sky-400 hover:text-sky-300"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" onclick="eliminarProducto(${p.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function abrirModalCliente(id = null) {
+            document.getElementById('form-cliente')?.reset();
+            if (id) {
+                const c = db.clientes.find(x => x.id === id);
+                if (!c) return;
+                document.getElementById('modal-cli-titulo').textContent = 'Editar Cliente';
+                document.getElementById('cli-id').value = c.id;
+                document.getElementById('cli-nombre').value = c.nombre;
+                document.getElementById('cli-telefono').value = c.telefono || '';
+                document.getElementById('cli-notas').value = c.notas || '';
+            } else {
+                document.getElementById('modal-cli-titulo').textContent = 'Nuevo Cliente';
+                document.getElementById('cli-id').value = '';
+            }
+            document.getElementById('modal-cliente')?.classList.remove('hidden');
+        }
+
+        function guardarClienteSubmit(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('cli-id').value;
+            const existente = idVal ? db.clientes.find(x => x.id === Number(idVal)) : null;
+
+            const payload = {
+                id: idVal ? Number(idVal) : Date.now(),
+                nombre: document.getElementById('cli-nombre').value.trim(),
+                telefono: document.getElementById('cli-telefono').value.trim(),
+                notas: document.getElementById('cli-notas').value.trim(),
+                compras: existente ? existente.compras : 0
+            };
+
+            if (idVal && existente) {
+                const idx = db.clientes.findIndex(x => x.id === Number(idVal));
+                db.clientes[idx] = payload;
+            } else {
+                db.clientes.push(payload);
+            }
+
+            guardarDatos();
+            cerrarModal('modal-cliente');
+            renderizarClientes();
+            renderizarClientesSelect();
+        }
+
+        function eliminarCliente(id) {
+            if (id === 1) {
+                alert('El Cliente General no se puede eliminar.');
+                return;
+            }
+            db.clientes = db.clientes.filter(c => c.id !== id);
+            guardarDatos();
+            renderizarClientes();
+            renderizarClientesSelect();
+        }
+
+        function renderizarClientes() {
+            const tbody = document.getElementById('tabla-clientes');
+            if (!tbody) return;
+            tbody.innerHTML = db.clientes.map(c => `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="p-3.5 font-mono text-slate-400">#${c.id}</td>
+                    <td class="p-3.5 font-semibold text-slate-100">${c.nombre}</td>
+                    <td class="p-3.5">${c.telefono || '-'}</td>
+                    <td class="p-3.5">${c.notas || '-'}</td>
+                    <td class="p-3.5 text-emerald-400 font-bold">${c.compras || 0}</td>
+                    <td class="p-3.5 text-right space-x-2">
+                        <button type="button" onclick="abrirModalCliente(${c.id})" class="text-sky-400 hover:text-sky-300"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" onclick="eliminarCliente(${c.id})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderizarReportes() {
+            const ventasAcumuladas = db.ventas.reduce((s, v) => s + Number(v.total || 0), 0);
+            const totalPedidos = db.ventas.length;
+            const unidadesVendidas = db.ventas.reduce((s, v) => s + v.items.reduce((a, i) => a + i.cantidad, 0), 0);
+            const gananciaBruta = db.ventas.reduce((s, v) => s + Number(v.ganancia || 0), 0);
+
+            document.getElementById('metric-ventas-totales').textContent = formatoMoneda(ventasAcumuladas);
+            document.getElementById('metric-total-pedidos').textContent = totalPedidos;
+            document.getElementById('metric-unidades-vendidas').textContent = unidadesVendidas;
+            document.getElementById('metric-ganancia-bruta').textContent = formatoMoneda(gananciaBruta);
+
+            const conteo = {};
+            db.ventas.forEach(v => v.items.forEach(i => {
+                conteo[i.nombre] = (conteo[i.nombre] || 0) + i.cantidad;
+            }));
+            const top = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+            document.getElementById('ranking-productos').innerHTML = top.length
+                ? top.map(([nombre, cant], idx) => `
+                    <div class="flex justify-between items-center bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
+                        <span><strong class="text-emerald-400">#${idx + 1}</strong> ${nombre}</span>
+                        <span class="font-bold text-slate-200">${cant} und.</span>
+                    </div>
+                `).join('')
+                : `<div class="text-slate-500">Aún no hay ventas registradas.</div>`;
+
+            document.getElementById('tabla-reportes-ventas').innerHTML = db.ventas.map((v, index) => {
+                const totalItems = v.items.reduce((a, i) => a + i.cantidad, 0);
+                return `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-3.5 font-mono text-emerald-400">${v.id}</td>
+                        <td class="p-3.5">${v.fecha}</td>
+                        <td class="p-3.5">${v.cliente}</td>
+                        <td class="p-3.5">${totalItems}</td>
+                        <td class="p-3.5 font-bold text-slate-100">${formatoMoneda(v.total)}</td>
+                        <td class="p-3.5 text-right">
+                            <button type="button" onclick="verTicketPorIndice(${index})" class="text-emerald-400 hover:underline">Ver Ticket</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function verTicketPorIndice(index) {
+            const venta = db.ventas[index];
+            if (venta) mostrarRecibo(venta);
+        }
+
+        function cargarFormularioAjustes() {
+            document.getElementById('cfg-nombre').value = db.config.nombre;
+            document.getElementById('cfg-eslogan').value = db.config.eslogan;
+        }
+
+        function guardarAjustesEmpresa() {
+            db.config.nombre = document.getElementById('cfg-nombre').value.trim() || 'VERTEL S.A.';
+            db.config.eslogan = document.getElementById('cfg-eslogan').value.trim() || '¡Gracias por su compra!';
+            const hdr = document.getElementById('header-empresa-nombre');
+            const ftr = document.getElementById('footer-empresa-nombre');
+            if (hdr) hdr.textContent = db.config.nombre;
+            if (ftr) ftr.textContent = db.config.nombre;
+            guardarDatos();
+            alert('Ajustes guardados.');
+        }
+
+        function exportarBackupJSON() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vertel_pos_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importarBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    db = { ...structuredClone(datosIniciales), ...parsed };
+                    guardarDatos();
+                    inicializarUI();
+                    alert('Respaldo importado correctamente.');
+                } catch {
+                    alert('El archivo seleccionado no es un JSON válido.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmarRestablecer() {
+            if (!confirm('¿Seguro que deseas restablecer los datos de fábrica?')) return;
+            db = structuredClone(datosIniciales);
+            carrito = [];
+            guardarDatos();
+            inicializarUI();
+        }
+
+        function cerrarModal(id) {
+            document.getElementById(id)?.classList.add('hidden');
+        }
+
+        function inicializarUI() {
+            const hdr = document.getElementById('header-empresa-nombre');
+            const ftr = document.getElementById('footer-empresa-nombre');
+            if (hdr) hdr.textContent = db.config.nombre;
+            if (ftr) ftr.textContent = db.config.nombre;
+            renderizarPosGrid();
+            renderizarCarrito();
+            renderizarClientesSelect();
+            renderizarInventario();
+            renderizarClientes();
+            renderizarReportes();
+        }
+
+        actualizarReloj();
+        setInterval(actualizarReloj, 1000);
+        inicializarUI();
+    </script>
+</body>
+</html>
